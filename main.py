@@ -54,11 +54,25 @@ def get_candles(symbol):
         data["close"], errors="coerce"
     )
 
-    data = data.dropna(subset=["close"])
+    
+data = data.dropna(
+    subset=["openTime", "close"]
+)
 
-    return data.reset_index(drop=True)
+data["openTime"] = pd.to_datetime(
+    data["openTime"],
+    utc=True,
+    errors="coerce"
+)
 
+data = data.dropna(subset=["openTime"])
 
+data = data.sort_values(
+    "openTime",
+    ascending=True
+)
+
+return data.reset_index(drop=True)
 def analyze(name, symbol):
 
     try:
