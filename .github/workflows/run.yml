@@ -24,4 +24,4 @@ jobs:
 
       - name: Run Forex AI
         run: |
-          python test_timeframes.py
+         python test_candle_quality.py 
