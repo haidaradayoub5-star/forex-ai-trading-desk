@@ -24,4 +24,4 @@ jobs:
 
       - name: Run Forex AI
         run: |
-          python test_prices.py
+          python main.py
