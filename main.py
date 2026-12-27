@@ -5,7 +5,7 @@ from datetime import datetime
 PAIRS = {
     "EUR/USD": "EURUSD=X",
     "GBP/USD": "GBPUSD=X",
-    "XAU/USD": "XAUUSD=X"
+  "XAU/USD": "GC=F"
 }
 
 def analyze(name, symbol):
