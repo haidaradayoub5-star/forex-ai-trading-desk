@@ -1,3 +1,4 @@
+
 name: Forex AI Trading Desk
 
 on:
@@ -24,4 +25,9 @@ jobs:
 
       - name: Run Forex AI
         run: |
-           python main.py
+          python main.py
+
+      - name: Test Signal Accuracy
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          python test_signal_accuracy.py
