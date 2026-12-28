@@ -16,11 +16,13 @@ INTERVAL = "1m"
 
 def get_live_price(symbol):
     url = f"{BASE_URL}/{symbol}"
+
     response = requests.get(
         url,
         params={"allowStale": "false"},
         timeout=15
     )
+
     response.raise_for_status()
     return response.json()
 
@@ -36,6 +38,7 @@ def get_candles(symbol):
         },
         timeout=20
     )
+
     response.raise_for_status()
 
     result = response.json()
@@ -46,33 +49,39 @@ def get_candles(symbol):
 
     data = pd.DataFrame(bars)
 
-    # Use completed candles only
     if "isOpen" in data.columns:
-        data = data[data["isOpen"] != True]
+        data = data[data["isOpen"] == False].copy()
+    else:
+        raise ValueError("Missing isOpen field")
 
-    data["close"] = pd.to_numeric(
-        data["close"], errors="coerce"
+    required = ["openTime", "open", "high", "low", "close"]
+
+    for col in ["open", "high", "low", "close"]:
+        data[col] = pd.to_numeric(
+            data[col], errors="coerce"
+        )
+
+    data["openTime"] = pd.to_datetime(
+        data["openTime"],
+        utc=True,
+        errors="coerce"
     )
 
-    
-data = data.dropna(
-    subset=["openTime", "close"]
-)
+    data = data.dropna(subset=required)
 
-data["openTime"] = pd.to_datetime(
-    data["openTime"],
-    utc=True,
-    errors="coerce"
-)
+    data = data.sort_values(
+        "openTime",
+        ascending=True
+    )
 
-data = data.dropna(subset=["openTime"])
+    data = data.drop_duplicates(
+        subset=["openTime"],
+        keep="last"
+    )
 
-data = data.sort_values(
-    "openTime",
-    ascending=True
-)
+    return data.reset_index(drop=True)
 
-return data.reset_index(drop=True)
+
 def analyze(name, symbol):
 
     try:
@@ -86,11 +95,13 @@ def analyze(name, symbol):
         close = data["close"]
 
         ema20 = close.ewm(
-            span=20, adjust=False
+            span=20,
+            adjust=False
         ).mean()
 
         ema50 = close.ewm(
-            span=50, adjust=False
+            span=50,
+            adjust=False
         ).mean()
 
         delta = close.diff()
@@ -123,8 +134,11 @@ def analyze(name, symbol):
         current_rsi = float(rsi.iloc[-1])
 
         if pd.isna(current_rsi):
-            print(name, "RSI unavailable")
-            return
+            if avg_loss.iloc[-1] == 0 and avg_gain.iloc[-1] > 0:
+                current_rsi = 100.0
+            else:
+                print(name, "RSI unavailable")
+                return
 
         signal = "WAIT"
 
